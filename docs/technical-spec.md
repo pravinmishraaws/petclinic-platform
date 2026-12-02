@@ -1155,13 +1155,12 @@ Uses `aws_ecr_repository` with lifecycle policies, scan-on-push, and configurabl
 | Input Variable | Type | Description | Default |
 |---------------|------|-------------|---------|
 | `project` | string | Project name | `"petclinic"` |
+| `environment` | string | Environment (dev/prod) | — |
 | `service_names` | list(string) | Service names for repos | — |
+| `image_tag_mutability` | string | `MUTABLE` (dev) or `IMMUTABLE` (prod); required, no default so prod cannot silently get mutable tags | — |
+| `tagged_images_to_keep` | number | Tagged images retained per repo | `10` |
+| `untagged_expiry_days` | number | Days before untagged images expire | `7` |
 | `tags` | map(string) | Additional tags | `{}` |
-
-| Output | Type | Description |
-|--------|------|-------------|
-| `environment` | string | Environment name | — |
-| `image_tag_mutability` | string | Tag mutability | `"MUTABLE"` |
 
 | Output | Type | Description |
 |--------|------|-------------|

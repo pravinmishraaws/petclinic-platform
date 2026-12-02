@@ -65,3 +65,29 @@ variable "eks_additional_access_entries" {
     error_message = "The key \"deployer\" is reserved for the deploying principal; choose another name."
   }
 }
+
+variable "service_names" {
+  description = "Application services that each get an ECR repository"
+  type        = list(string)
+  default = [
+    "config-server",
+    "discovery-server",
+    "api-gateway",
+    "customers-service",
+    "visits-service",
+    "vets-service",
+    "genai-service",
+    "admin-server",
+  ]
+}
+
+variable "ecr_image_tag_mutability" {
+  description = "ECR tag mutability: MUTABLE in dev (re-push the same tag), IMMUTABLE in prod"
+  type        = string
+  default     = "MUTABLE"
+
+  validation {
+    condition     = contains(["MUTABLE", "IMMUTABLE"], var.ecr_image_tag_mutability)
+    error_message = "ecr_image_tag_mutability must be MUTABLE or IMMUTABLE."
+  }
+}
