@@ -31,3 +31,43 @@ output "alb_sg_id" {
   description = "ALB security group ID"
   value       = module.vpc.alb_sg_id
 }
+
+output "eks_cluster_name" {
+  description = "EKS cluster name"
+  value       = module.eks.cluster_name
+}
+
+output "eks_cluster_endpoint" {
+  description = "EKS API server endpoint"
+  value       = module.eks.cluster_endpoint
+}
+
+output "eks_oidc_provider_arn" {
+  description = "IAM OIDC provider ARN for IRSA"
+  value       = module.eks.oidc_provider_arn
+}
+
+output "eks_oidc_provider_url" {
+  description = "OIDC issuer host/path for IRSA trust conditions"
+  value       = module.eks.oidc_provider_url
+}
+
+output "eks_node_group_name" {
+  description = "Managed node group name"
+  value       = module.eks.node_group_name
+}
+
+output "eks_node_role_arn" {
+  description = "Node IAM role ARN"
+  value       = module.eks.node_role_arn
+}
+
+output "eks_ebs_csi_role_arn" {
+  description = "IRSA role ARN for the EBS CSI driver"
+  value       = module.eks.ebs_csi_role_arn
+}
+
+output "eks_kubeconfig_command" {
+  description = "Run this to configure kubectl"
+  value       = module.eks.kubeconfig_command
+}

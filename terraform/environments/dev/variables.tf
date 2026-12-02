@@ -38,3 +38,30 @@ variable "availability_zones" {
   type        = list(string)
   default     = ["eu-central-1a", "eu-central-1b"]
 }
+
+variable "eks_cluster_version" {
+  description = "Kubernetes version for the EKS cluster"
+  type        = string
+  default     = "1.29"
+}
+
+variable "eks_public_access_cidrs" {
+  description = "CIDRs allowed to reach the public EKS API endpoint (set in terraform.tfvars, e.g. your egress IP as x.x.x.x/32). No default on purpose."
+  type        = list(string)
+}
+
+variable "eks_additional_access_entries" {
+  description = "Extra kubectl access entries keyed by name (IAM role/user ARN + access policy). See modules/eks variable access_entries."
+  type = map(object({
+    principal_arn = string
+    policy_arn    = optional(string, "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy")
+    access_scope  = optional(string, "cluster")
+    namespaces    = optional(list(string), [])
+  }))
+  default = {}
+
+  validation {
+    condition     = !contains(keys(var.eks_additional_access_entries), "deployer")
+    error_message = "The key \"deployer\" is reserved for the deploying principal; choose another name."
+  }
+}

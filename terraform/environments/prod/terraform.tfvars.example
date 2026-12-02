@@ -2,3 +2,6 @@
 aws_region  = "eu-central-1"
 environment = "prod"
 project     = "petclinic"
+
+# Required: CIDRs allowed to reach the public EKS API endpoint (e.g. your egress IP).
+eks_public_access_cidrs = ["203.0.113.10/32"]
