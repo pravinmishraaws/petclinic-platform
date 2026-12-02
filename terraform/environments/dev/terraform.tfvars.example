@@ -1,0 +1,4 @@
+# Non-secret environment values. This file is gitignored (*.tfvars) — never put secrets here.
+aws_region  = "eu-central-1"
+environment = "dev"
+project     = "petclinic"
