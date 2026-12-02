@@ -17,7 +17,7 @@ variable "environment" {
 variable "cluster_version" {
   description = "Kubernetes version for the EKS cluster"
   type        = string
-  default     = "1.29"
+  default     = "1.36"
 }
 
 variable "subnet_ids" {
@@ -114,7 +114,7 @@ variable "node_instance_types" {
 variable "node_ami_type" {
   description = "AMI type for the managed node group"
   type        = string
-  default     = "AL2_ARM_64"
+  default     = "AL2023_ARM_64_STANDARD"
 }
 
 variable "node_capacity_type" {
@@ -189,10 +189,10 @@ variable "addon_versions" {
     aws_ebs_csi_driver = string
   })
   default = {
-    coredns            = "v1.11.1-eksbuild.9"
-    kube_proxy         = "v1.29.3-eksbuild.2"
-    vpc_cni            = "v1.18.1-eksbuild.3"
-    aws_ebs_csi_driver = "v1.30.0-eksbuild.1"
+    coredns            = "v1.14.7-eksbuild.35"
+    kube_proxy         = "v1.36.0-eksbuild.65"
+    vpc_cni            = "v1.22.4-eksbuild.14"
+    aws_ebs_csi_driver = "v1.69.0-eksbuild.1"
   }
 }
 

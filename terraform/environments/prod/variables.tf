@@ -42,7 +42,7 @@ variable "availability_zones" {
 variable "eks_cluster_version" {
   description = "Kubernetes version for the EKS cluster"
   type        = string
-  default     = "1.29"
+  default     = "1.36"
 }
 
 variable "eks_public_access_cidrs" {

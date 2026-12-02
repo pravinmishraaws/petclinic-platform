@@ -41,7 +41,7 @@ Add-on versions are pinned in `addon_versions` (never `latest`). To upgrade:
 
 1. List compatible versions for the cluster version:
    ```bash
-   aws eks describe-addon-versions --addon-name coredns --kubernetes-version 1.29 --region eu-central-1 --query 'addons[0].addonVersions[].{v:addonVersion,default:compatibilities[0].defaultVersion}'
+   aws eks describe-addon-versions --addon-name coredns --kubernetes-version 1.36 --region eu-central-1 --query 'addons[0].addonVersions[].{v:addonVersion,default:compatibilities[0].defaultVersion}'
    ```
    Repeat for `kube-proxy`, `vpc-cni`, `aws-ebs-csi-driver`.
 2. Update the versions in `addon_versions` (module default, or override in the environment).
@@ -56,4 +56,4 @@ Add-on versions are pinned in `addon_versions` (never `latest`). To upgrade:
 - Nodes use a launch template: dedicated node SG, encrypted gp3 root volume, IMDSv2 required with hop limit 1 (pods must use IRSA; workloads needing region/VPC ID, such as the AWS Load Balancer Controller, must be given them explicitly).
 - Kubernetes secrets are envelope-encrypted with a dedicated KMS key (rotation on).
 - `desired_size` is ignored after creation so autoscalers can manage it.
-- The default pinned versions target Kubernetes 1.29. Verify that the Kubernetes version and `AL2_ARM_64` AMI type are still available for new clusters in your account before the first apply — AWS retires old versions and AL2 AMIs.
+- The default pinned versions target Kubernetes 1.36. Verify that the Kubernetes version and `AL2023_ARM_64_STANDARD` AMI type are still available for new clusters in your account before the first apply — AWS retires old versions.
