@@ -86,3 +86,23 @@ output "ecr_repository_arns" {
   description = "Map of service name to ECR repository ARN"
   value       = module.ecr.repository_arns
 }
+
+output "rds_endpoint" {
+  description = "RDS endpoint hostname"
+  value       = module.rds.endpoint
+}
+
+output "rds_port" {
+  description = "RDS port"
+  value       = module.rds.port
+}
+
+output "rds_db_instance_id" {
+  description = "RDS instance identifier"
+  value       = module.rds.db_instance_id
+}
+
+output "rds_secret_arn" {
+  description = "Secrets Manager ARN of the RDS credentials (for External Secrets Operator)"
+  value       = module.rds.secret_arn
+}

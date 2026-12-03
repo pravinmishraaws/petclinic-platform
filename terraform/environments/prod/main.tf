@@ -61,3 +61,25 @@ module "eks" {
 
   tags = local.common_tags
 }
+
+module "rds" {
+  source = "../../modules/rds"
+
+  project     = var.project
+  environment = var.environment
+
+  subnet_ids        = module.vpc.public_subnet_ids
+  security_group_id = module.vpc.rds_sg_id
+
+  # Same sizing as dev (free tier, learning project). In real production: Multi-AZ and a larger class.
+  instance_class          = "db.t4g.micro"
+  multi_az                = false
+  backup_retention_period = 30
+  skip_final_snapshot     = false
+  deletion_protection     = true # free, and stops an accidental destroy from deleting the database
+
+  secret_recovery_window_in_days = 7
+  log_retention_days             = 30
+
+  tags = local.common_tags
+}

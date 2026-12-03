@@ -72,3 +72,24 @@ module "ecr" {
 
   tags = local.common_tags
 }
+
+module "rds" {
+  source = "../../modules/rds"
+
+  project     = var.project
+  environment = var.environment
+
+  subnet_ids        = module.vpc.public_subnet_ids
+  security_group_id = module.vpc.rds_sg_id
+
+  instance_class          = "db.t4g.micro"
+  multi_az                = false
+  backup_retention_period = 1 # AWS Free plan caps retention (7 days is rejected); use 7 on a paid plan
+  skip_final_snapshot     = true
+  deletion_protection     = false
+
+  # dev is torn down and re-created often; let the secret name be reused immediately.
+  secret_recovery_window_in_days = 0
+
+  tags = local.common_tags
+}
