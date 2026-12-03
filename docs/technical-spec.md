@@ -319,12 +319,12 @@ ECR Private: 500 MB free tier, then $0.10/GB/month. With 8 services at ~200 MB e
 | Instance Class | `db.t4g.micro` | `db.t4g.micro` |
 | Multi-AZ | `false` | `false` (single-AZ, cost optimization for learning) |
 | Allocated Storage | 20 GB | 20 GB |
-| Max Allocated Storage (autoscaling) | 20 GB | 20 GB |
+| Max Allocated Storage (autoscaling) | 40 GB | 40 GB |
 | Storage Type | `gp2` | `gp2` |
 | Storage Encrypted | `true` (AWS default KMS key) | `true` (AWS default KMS key) |
-| Backup Retention | 7 days | 7 days |
-| Skip Final Snapshot | `true` | `true` |
-| Deletion Protection | `false` | `false` |
+| Backup Retention | 7 days | 30 days |
+| Skip Final Snapshot | `true` | `false` |
+| Deletion Protection | `false` | `true` |
 
 > **Cost note:** db.t4g.micro (2 vCPU, 1 GiB) is AWS RDS free tier eligible (750 hrs/month for 12 months, 20 GB gp2 storage). Both dev and prod use identical sizing — this is a cost optimization for a learning project. In production, you would use db.r7g.large or higher with Multi-AZ, gp3 storage, 30-day backups, deletion protection, and a final snapshot. Students should understand these implications.
 | DB Identifier | `petclinic-dev-mysql` | `petclinic-prod-mysql` |
@@ -1181,11 +1181,15 @@ Uses `aws_ecr_repository` with lifecycle policies, scan-on-push, and configurabl
 | `security_group_id` | string | RDS security group ID | — |
 | `instance_class` | string | RDS instance class | `"db.t4g.micro"` |
 | `allocated_storage` | number | Initial storage in GB | `20` |
-| `max_allocated_storage` | number | Max autoscale storage in GB | `20` |
+| `max_allocated_storage` | number | Max autoscale storage in GB (autoscaling is off unless greater than `allocated_storage`) | `40` |
 | `multi_az` | bool | Multi-AZ deployment | `false` |
 | `backup_retention_period` | number | Backup retention in days | `7` |
 | `skip_final_snapshot` | bool | Skip final snapshot on delete | `true` |
 | `deletion_protection` | bool | Deletion protection | `false` |
+| `engine_version` | string | MySQL engine version | `"8.0"` |
+| `db_name` | string | Shared application database name | `"petclinic"` |
+| `master_username` | string | Master username | `"petclinic"` |
+| `secret_recovery_window_in_days` | number | Secret deletion recovery window (0 = immediate) | `7` |
 | `tags` | map(string) | Additional tags | `{}` |
 
 | Output | Type | Description |
@@ -1194,6 +1198,8 @@ Uses `aws_ecr_repository` with lifecycle policies, scan-on-push, and configurabl
 | `port` | number | RDS port (3306) |
 | `db_instance_id` | string | RDS instance ID |
 | `secret_arn` | string | Secrets Manager secret ARN for RDS credentials |
+| `secret_name` | string | Secrets Manager secret name (`petclinic/<env>/rds-credentials`) |
+| `db_name` | string | Shared application database name |
 
 ### Module: `dns`
 
