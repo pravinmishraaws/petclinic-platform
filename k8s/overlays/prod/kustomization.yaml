@@ -1,0 +1,77 @@
+# Prod overlay: HA replicas, HPA, PDBs, prod ECR repos, deployed to petclinic-prod.
+#
+# Before applying, fill the placeholders (CI replaces the tags later):
+#   kubectl kustomize k8s/overlays/prod \
+#     | sed "s/ACCOUNT_ID/$(aws sts get-caller-identity --query Account --output text)/g" \
+#     | kubectl apply -f -
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: petclinic-prod
+resources:
+  - ../../base/config-server
+  - ../../base/discovery-server
+  - ../../base/api-gateway
+  - ../../base/customers-service
+  - ../../base/visits-service
+  - ../../base/vets-service
+  - ../../base/genai-service
+  - ../../base/admin-server
+  - ingress
+  - external-secrets
+  - hpa.yaml
+  - pdb.yaml
+  - resourcequota.yaml
+# Replica counts per spec (Kubernetes Overlays > Prod). The HPA scales api-gateway, customers,
+# visits, vets and genai above these minimums.
+replicas:
+  - name: config-server
+    count: 2
+  - name: discovery-server
+    count: 2
+  - name: api-gateway
+    count: 2
+  - name: customers-service
+    count: 2
+  - name: visits-service
+    count: 2
+  - name: vets-service
+    count: 2
+  - name: genai-service
+    count: 1
+  - name: admin-server
+    count: 1
+images:
+  - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/config-server
+    newName: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-prod/config-server
+    newTag: REPLACE_WITH_SHA
+  - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/discovery-server
+    newName: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-prod/discovery-server
+    newTag: REPLACE_WITH_SHA
+  - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/api-gateway
+    newName: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-prod/api-gateway
+    newTag: REPLACE_WITH_SHA
+  - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/customers-service
+    newName: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-prod/customers-service
+    newTag: REPLACE_WITH_SHA
+  - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/visits-service
+    newName: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-prod/visits-service
+    newTag: REPLACE_WITH_SHA
+  - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/vets-service
+    newName: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-prod/vets-service
+    newTag: REPLACE_WITH_SHA
+  - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/genai-service
+    newName: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-prod/genai-service
+    newTag: REPLACE_WITH_SHA
+  - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/admin-server
+    newName: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-prod/admin-server
+    newTag: REPLACE_WITH_SHA
+patches:
+  # RDS endpoint for prod. The prefix is the account/region-specific id, so it matches dev;
+  # confirm with `terraform output rds_endpoint` in terraform/environments/prod once prod exists.
+  - target:
+      kind: ConfigMap
+      name: (customers|visits|vets)-service-config
+    patch: |-
+      - op: replace
+        path: /data/SPRING_DATASOURCE_URL
+        value: jdbc:mysql://petclinic-prod-mysql.chmwcqcmmi2p.eu-central-1.rds.amazonaws.com:3306/petclinic
