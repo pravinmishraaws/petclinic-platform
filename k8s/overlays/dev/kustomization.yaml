@@ -38,21 +38,21 @@ replicas:
     count: 1
 images:
   - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/config-server
-    newTag: REPLACE_WITH_SHA
+    newTag: v1.0.0
   - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/discovery-server
-    newTag: REPLACE_WITH_SHA
+    newTag: v1.0.0
   - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/api-gateway
-    newTag: REPLACE_WITH_SHA
+    newTag: v1.0.0
   - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/customers-service
-    newTag: REPLACE_WITH_SHA
+    newTag: v1.0.0
   - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/visits-service
-    newTag: REPLACE_WITH_SHA
+    newTag: v1.0.0
   - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/vets-service
-    newTag: REPLACE_WITH_SHA
+    newTag: v1.0.0
   - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/genai-service
-    newTag: REPLACE_WITH_SHA
+    newTag: v1.0.0
   - name: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com/petclinic-dev/admin-server
-    newTag: REPLACE_WITH_SHA
+    newTag: v1.0.0
 patches:
   # RDS endpoint (terraform output rds_endpoint in terraform/environments/dev)
   - target:
