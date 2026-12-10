@@ -106,3 +106,28 @@ output "rds_secret_arn" {
   description = "Secrets Manager ARN of the RDS credentials (for External Secrets Operator)"
   value       = module.rds.secret_arn
 }
+
+output "eks_lb_controller_role_arn" {
+  description = "IRSA role ARN for the AWS Load Balancer Controller"
+  value       = module.eks.lb_controller_role_arn
+}
+
+output "eks_eso_role_arn" {
+  description = "IRSA role ARN for External Secrets Operator"
+  value       = module.eks.eso_role_arn
+}
+
+output "secrets_openai_secret_arn" {
+  description = "Secrets Manager ARN for the OpenAI API key"
+  value       = module.secrets.openai_secret_arn
+}
+
+output "secrets_config_server_git_username_secret_arn" {
+  description = "Secrets Manager ARN for the Config Server Git username (null if not created)"
+  value       = module.secrets.config_server_git_username_secret_arn
+}
+
+output "secrets_config_server_git_password_secret_arn" {
+  description = "Secrets Manager ARN for the Config Server Git password (null if not created)"
+  value       = module.secrets.config_server_git_password_secret_arn
+}

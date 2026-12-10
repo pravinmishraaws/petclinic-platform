@@ -83,3 +83,19 @@ module "rds" {
 
   tags = local.common_tags
 }
+
+module "secrets" {
+  source = "../../modules/secrets"
+
+  project     = var.project
+  environment = var.environment
+
+  # Values come from TF_VAR_* environment variables (or an uncommitted tfvars file).
+  openai_api_key             = var.openai_api_key
+  config_server_git_username = var.config_server_git_username
+  config_server_git_password = var.config_server_git_password
+
+  recovery_window_in_days = 7
+
+  tags = local.common_tags
+}

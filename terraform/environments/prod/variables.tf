@@ -65,3 +65,24 @@ variable "eks_additional_access_entries" {
     error_message = "The key \"deployer\" is reserved for the deploying principal; choose another name."
   }
 }
+
+variable "openai_api_key" {
+  description = "OpenAI API key for the GenAI service. Set via TF_VAR_openai_api_key; null creates the secret without a value."
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "config_server_git_username" {
+  description = "Optional Git username for a private Config Server repo (TF_VAR_config_server_git_username)"
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "config_server_git_password" {
+  description = "Optional Git password/token for a private Config Server repo (TF_VAR_config_server_git_password)"
+  type        = string
+  default     = null
+  sensitive   = true
+}

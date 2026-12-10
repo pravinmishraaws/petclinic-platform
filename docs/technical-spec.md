@@ -158,6 +158,7 @@ Four security groups per environment. Security groups are the **primary access c
 | Inter-node communication | Ingress | All | All | Self (EKS Node SG) |
 | Kubelet API from cluster | Ingress | TCP | 10250 | EKS Cluster SG |
 | NodePort services | Ingress | TCP | 30000-32767 | ALB SG |
+| ALB to pods (`target-type: ip`) and health checks | Ingress | TCP | 8080 | ALB SG |
 | All outbound | Egress | All | All | `0.0.0.0/0` |
 
 ### RDS Security Group
@@ -398,6 +399,7 @@ AWS Secrets Manager is purpose-built for storing secrets (database credentials, 
 |-------------|------|---------|------------|
 | `petclinic/{env}/rds-credentials` | JSON (`{"username":"...","password":"..."}`) | RDS master credentials | RDS module (PETPLAT-23) |
 | `petclinic/{env}/openai-api-key` | Plaintext | OpenAI API key value | Secrets module (PETPLAT-33) |
+| `petclinic/{env}/config-server/git-username`, `.../git-password` | Plaintext (optional) | Git credentials for a private Config Server repo; created only when a value is supplied | Secrets module (PETPLAT-33) |
 
 > **Note:** Secret names use forward-slash convention (`petclinic/{env}/...`). All secrets are encrypted with the default AWS KMS key (`aws/secretsmanager`).
 
@@ -407,7 +409,7 @@ RDS credentials are created by the RDS module with `random_password` (16+ chars,
 
 | Parameter | Value |
 |-----------|-------|
-| Installation | kubectl apply (CRDs + controller) |
+| Installation | kubectl apply of the chart rendered with `helm template` into `external-secrets` (CRDs + controller); see `scripts/install-external-secrets.sh`. The upstream release manifest hardcodes the `default` namespace. ESO v2.x serves `external-secrets.io/v1` only. |
 | Namespace | `external-secrets` |
 | Store Type | `ClusterSecretStore` |
 | Provider | AWS Secrets Manager |
@@ -416,7 +418,7 @@ RDS credentials are created by the RDS module with `random_password` (16+ chars,
 ### ClusterSecretStore Configuration
 
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ClusterSecretStore
 metadata:
   name: aws-secrets-manager
@@ -486,6 +488,12 @@ spec:
 | Namespace | `kube-system` |
 | Auth | IRSA (see [IRSA Roles](#irsa-roles)) |
 | IngressClass | `alb` |
+
+> **Interim (no domain yet):** DNS/Route 53 and ACM are deferred (PETPLAT-28, 31, 32). The Ingress
+> (`k8s/base/ingress/ingress.yaml`) is HTTP-only on port 80 with no host, uses the ALB SG by name
+> (`alb.ingress.kubernetes.io/security-groups`), and is reached via the generated ALB hostname
+> (`scripts/get-alb-url.sh`). The `certificate-arn`, HTTPS `listen-ports` and `ssl-redirect`
+> annotations below apply once a domain exists.
 
 ### Ingress Resource Annotations
 
@@ -939,7 +947,7 @@ Five IAM Roles for Service Accounts, each with OIDC trust policy scoped to a spe
 
 | Role Name Pattern | K8s ServiceAccount | Namespace | IAM Policy | Used By |
 |-------------------|--------------------|-----------|------------|---------|
-| `petclinic-{env}-eso-role` | `external-secrets-sa` | `external-secrets` | `secretsmanager:GetSecretValue`, `secretsmanager:DescribeSecret` on `arn:aws:secretsmanager:eu-central-1:{account}:secret:petclinic/*` | ESO |
+| `petclinic-{env}-eso-role` | `external-secrets-sa` | `external-secrets` | `secretsmanager:GetSecretValue`, `secretsmanager:DescribeSecret` on `arn:aws:secretsmanager:eu-central-1:{account}:secret:petclinic/{env}/*` (scoped to the cluster's own environment so dev cannot read prod secrets) | ESO |
 | `petclinic-{env}-lb-controller-role` | `aws-load-balancer-controller` | `kube-system` | AWS Load Balancer Controller IAM policy (managed) | ALB Controller |
 | `petclinic-{env}-ebs-csi-role` | `ebs-csi-controller-sa` | `kube-system` | `AmazonEBSCSIDriverPolicy` (AWS managed) | EBS CSI Driver |
 | `petclinic-{env}-argocd-role` | `argocd-server` | `argocd` | Minimal: only needed if ArgoCD accesses AWS resources directly (optional) | ArgoCD |
@@ -1226,12 +1234,17 @@ Uses `aws_secretsmanager_secret` and `aws_secretsmanager_secret_version` resourc
 |---------------|------|-------------|---------|
 | `project` | string | Project name | `"petclinic"` |
 | `environment` | string | Environment | — |
-| `openai_api_key` | string | OpenAI API key value | — (sensitive) |
+| `openai_api_key` | string | OpenAI API key value (sensitive). When null/empty the secret is created without a value | `null` |
+| `config_server_git_username` | string | Optional Git username (sensitive); secret created only when set | `null` |
+| `config_server_git_password` | string | Optional Git password/token (sensitive); secret created only when set | `null` |
+| `recovery_window_in_days` | number | 0 (delete immediately) or 7-30 | `30` |
 | `tags` | map(string) | Additional tags | `{}` |
 
 | Output | Type | Description |
 |--------|------|-------------|
 | `openai_secret_arn` | string | Secrets Manager ARN for OpenAI API key |
+| `config_server_git_username_secret_arn` | string | ARN of the Git username secret (null if not created) |
+| `config_server_git_password_secret_arn` | string | ARN of the Git password secret (null if not created) |
 
 Note: RDS credentials are NOT managed by this module — they are in the `rds` module (PETPLAT-23).
 

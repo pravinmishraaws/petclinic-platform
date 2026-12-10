@@ -1,5 +1,6 @@
 data "aws_partition" "current" {}
 data "aws_region" "current" {}
+data "aws_caller_identity" "current" {}
 
 locals {
   name = "${var.project}-${var.environment}"
@@ -387,4 +388,100 @@ resource "aws_eks_addon" "ebs_csi" {
     aws_eks_node_group.this,
     aws_iam_role_policy_attachment.ebs_csi,
   ]
+}
+
+# ---------------------------------------------------------------------------
+# AWS Load Balancer Controller IRSA role (PETPLAT-29)
+# The controller itself is installed with Helm (scripts/install-lb-controller.sh).
+# Policy JSON is the upstream aws-load-balancer-controller policy, unmodified:
+#   https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/main/docs/install/iam_policy.json
+# Re-download it when bumping the controller chart (newer versions add permissions).
+# It intentionally contains Resource "*" on Describe/other actions (accepted exception,
+# spec: IRSA Roles) - suppress Checkov findings on this policy with that justification.
+# ---------------------------------------------------------------------------
+
+data "aws_iam_policy_document" "lb_controller_assume" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.this.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_host}:sub"
+      values   = ["system:serviceaccount:kube-system:aws-load-balancer-controller"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_host}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_policy" "lb_controller" {
+  name        = "${local.name}-lb-controller-policy"
+  description = "AWS Load Balancer Controller permissions for ${local.name}"
+  policy      = file("${path.module}/policies/lb-controller-iam-policy.json")
+  tags        = local.tags
+}
+
+resource "aws_iam_role" "lb_controller" {
+  name               = "${local.name}-lb-controller-role"
+  assume_role_policy = data.aws_iam_policy_document.lb_controller_assume.json
+  tags               = local.tags
+}
+
+resource "aws_iam_role_policy_attachment" "lb_controller" {
+  role       = aws_iam_role.lb_controller.name
+  policy_arn = aws_iam_policy.lb_controller.arn
+}
+
+# ---------------------------------------------------------------------------
+# External Secrets Operator IRSA role (PETPLAT-37)
+# Trusted by the external-secrets/external-secrets-sa ServiceAccount, which the
+# ClusterSecretStore references for JWT auth. Read-only on this environment's secrets.
+# No kms:Decrypt: secrets use the default aws/secretsmanager key, which Secrets Manager
+# decrypts on the caller's behalf. Add kms:Decrypt here if a custom key is introduced.
+# ---------------------------------------------------------------------------
+
+data "aws_iam_policy_document" "eso_assume" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.this.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_host}:sub"
+      values   = ["system:serviceaccount:external-secrets:external-secrets-sa"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_host}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "eso_secrets" {
+  statement {
+    sid       = "ReadPetclinicSecrets"
+    actions   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+    resources = ["arn:${data.aws_partition.current.partition}:secretsmanager:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:secret:${var.project}/${var.environment}/*"]
+  }
+}
+
+resource "aws_iam_role" "eso" {
+  name               = "${local.name}-eso-role"
+  assume_role_policy = data.aws_iam_policy_document.eso_assume.json
+  tags               = local.tags
+}
+
+resource "aws_iam_role_policy" "eso" {
+  name   = "${local.name}-eso-secrets-read"
+  role   = aws_iam_role.eso.id
+  policy = data.aws_iam_policy_document.eso_secrets.json
 }

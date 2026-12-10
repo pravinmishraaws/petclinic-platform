@@ -48,3 +48,18 @@ output "kubeconfig_command" {
   description = "Command to configure kubectl for this cluster"
   value       = "aws eks update-kubeconfig --name ${aws_eks_cluster.this.name} --region ${data.aws_region.current.name}"
 }
+
+output "lb_controller_role_arn" {
+  description = "IRSA role ARN for the AWS Load Balancer Controller (kube-system/aws-load-balancer-controller)"
+  value       = aws_iam_role.lb_controller.arn
+}
+
+output "lb_controller_policy_arn" {
+  description = "IAM policy ARN attached to the AWS Load Balancer Controller role"
+  value       = aws_iam_policy.lb_controller.arn
+}
+
+output "eso_role_arn" {
+  description = "IRSA role ARN for External Secrets Operator (external-secrets/external-secrets-sa)"
+  value       = aws_iam_role.eso.arn
+}

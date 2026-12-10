@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: petclinic-prod
+resources:
+  - ../../../base/external-secrets
+# NOTE: the /spec/data/N indexes below depend on the order of spec.data in the base manifests.
+# If you reorder or add entries there, update these patches.
+patches:
+  - target:
+      kind: ExternalSecret
+      name: rds-credentials
+    patch: |-
+      - op: replace
+        path: /spec/data/0/remoteRef/key
+        value: petclinic/prod/rds-credentials
+      - op: replace
+        path: /spec/data/1/remoteRef/key
+        value: petclinic/prod/rds-credentials
+  - target:
+      kind: ExternalSecret
+      name: openai-api-key
+    patch: |-
+      - op: replace
+        path: /spec/data/0/remoteRef/key
+        value: petclinic/prod/openai-api-key

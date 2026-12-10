@@ -160,6 +160,16 @@ resource "aws_vpc_security_group_ingress_rule" "node_nodeport_from_alb" {
   to_port                      = 32767
 }
 
+# target-type "ip" sends ALB traffic straight to pod IPs, which sit behind the node SG.
+resource "aws_vpc_security_group_ingress_rule" "node_pod_http_from_alb" {
+  security_group_id            = aws_security_group.eks_node.id
+  description                  = "ALB to API Gateway pods (target-type ip) and health checks"
+  referenced_security_group_id = aws_security_group.alb.id
+  ip_protocol                  = "tcp"
+  from_port                    = 8080
+  to_port                      = 8080
+}
+
 resource "aws_vpc_security_group_egress_rule" "node_all_out" {
   security_group_id = aws_security_group.eks_node.id
   description       = "All outbound (ECR, S3, Secrets Manager via IGW)"
