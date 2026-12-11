@@ -1,0 +1,33 @@
+name: customers-service
+component: service
+image:
+  name: customers-service
+  tag: v1.0.0
+service:
+  port: 8081
+springProfiles: "docker,mysql"
+config:
+  CONFIG_SERVER_URL: "http://config-server:8888"
+  SPRING_DATASOURCE_URL: "jdbc:mysql://{{ .Values.rds.endpoint }}:3306/petclinic"
+env:
+  # Secret synced by External Secrets Operator from Secrets Manager petclinic/<env>/rds-credentials
+  - name: SPRING_DATASOURCE_USERNAME
+    valueFrom:
+      secretKeyRef: {name: rds-credentials, key: username}
+  - name: SPRING_DATASOURCE_PASSWORD
+    valueFrom:
+      secretKeyRef: {name: rds-credentials, key: password}
+waitFor:
+  - {name: config-server, port: 8888}
+  - {name: discovery-server, port: 8761}
+environments:
+  prod:
+    replicaCount: 2
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      targetCPUUtilizationPercentage: 70
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1

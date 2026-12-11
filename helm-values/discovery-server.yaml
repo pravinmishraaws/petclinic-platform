@@ -1,0 +1,17 @@
+name: discovery-server
+component: server
+image:
+  name: discovery-server
+  tag: v1.0.0
+service:
+  port: 8761
+config:
+  CONFIG_SERVER_URL: "http://config-server:8888"
+waitFor:
+  - {name: config-server, port: 8888}
+environments:
+  prod:
+    replicaCount: 2
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1

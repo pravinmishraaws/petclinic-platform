@@ -1,0 +1,22 @@
+name: config-server
+component: server
+image:
+  name: config-server
+  tag: v1.0.0
+service:
+  port: 8888
+config:
+  GIT_REPO: "https://github.com/spring-petclinic/spring-petclinic-microservices-config"
+  SPRING_CLOUD_CONFIG_SERVER_GIT_URI: "https://github.com/spring-petclinic/spring-petclinic-microservices-config"
+# Config Server does not expose the readiness/liveness groups; the manifests probe /actuator/health.
+probes:
+  readiness:
+    path: /actuator/health
+  liveness:
+    path: /actuator/health
+environments:
+  prod:
+    replicaCount: 2
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1

@@ -1,0 +1,19 @@
+{{- $v := include "petclinic.values" . | fromYaml }}
+{{- if $v.podDisruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "petclinic.name" . }}
+  namespace: {{ include "petclinic.namespace" . }}
+  labels:
+    {{- include "petclinic.labels" (dict "ctx" . "component" "availability") | nindent 4 }}
+spec:
+  {{- if $v.podDisruptionBudget.maxUnavailable }}
+  maxUnavailable: {{ $v.podDisruptionBudget.maxUnavailable }}
+  {{- else }}
+  minAvailable: {{ $v.podDisruptionBudget.minAvailable | default 1 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "petclinic.selectorLabels" . | nindent 6 }}
+{{- end }}

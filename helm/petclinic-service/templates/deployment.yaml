@@ -1,0 +1,77 @@
+{{- $v := include "petclinic.values" . | fromYaml }}
+{{- $name := include "petclinic.name" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ include "petclinic.namespace" . }}
+  labels:
+    {{- include "petclinic.labels" (dict "ctx" . "component" $v.component) | nindent 4 }}
+spec:
+  {{- /* With an HPA the controller owns the replica count; setting it here would fight it on every sync. */}}
+  {{- if not $v.autoscaling.enabled }}
+  replicas: {{ int $v.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "petclinic.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "petclinic.labels" (dict "ctx" . "component" $v.component) | nindent 8 }}
+      {{- with $v.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: {{ $v.serviceAccount.automountToken }}
+      securityContext:
+        {{- toYaml $v.securityContext | nindent 8 }}
+      {{- if or $v.waitFor $v.initContainers }}
+      initContainers:
+        {{- range $v.waitFor }}
+        - name: wait-for-{{ .name }}
+          image: {{ $v.waitForImage }}
+          command:
+            - sh
+            - -c
+            - until wget -qO- -T 5 http://{{ .name }}:{{ .port }}{{ .path | default "/actuator/health" }} > /dev/null; do echo "waiting for {{ .name }}"; sleep 5; done
+          resources:
+            {{- toYaml $v.waitForResources | nindent 12 }}
+          securityContext:
+            {{- toYaml $v.waitForSecurityContext | nindent 12 }}
+        {{- end }}
+        {{- with $v.initContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "petclinic.image" (dict "image" $v.image) }}
+          imagePullPolicy: {{ $v.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ int ($v.containerPort | default $v.service.port) }}
+              protocol: TCP
+          {{- if $v.config }}
+          envFrom:
+            - configMapRef:
+                name: {{ $name }}-config
+          {{- end }}
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: {{ $v.springProfiles | quote }}
+            {{- with $v.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            {{- include "petclinic.probe" $v.probes.startup | nindent 12 }}
+          readinessProbe:
+            {{- include "petclinic.probe" $v.probes.readiness | nindent 12 }}
+          livenessProbe:
+            {{- include "petclinic.probe" $v.probes.liveness | nindent 12 }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml $v.containerSecurityContext | nindent 12 }}

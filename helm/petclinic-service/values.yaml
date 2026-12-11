@@ -1,0 +1,106 @@
+# Defaults shared by all 8 Petclinic services. Merge order (later wins):
+#   this file < helm-values/<service>.yaml < helm-values/<env>.yaml
+# Per-service, per-environment settings go under `environments.<env>` in the service file.
+
+name: ""            # REQUIRED, set per service (resource names, labels, selector)
+component: service  # server | service | gateway | admin
+environment: ""     # dev | prod, set by helm-values/<env>.yaml; selects the `environments.<env>` block
+namespace: ""       # optional; defaults to the release namespace (helm -n)
+
+replicaCount: 1
+
+image:
+  # Final image: <registry>/<project>/<name>:<tag>, or `repository`:<tag> if repository is set.
+  registry: ACCOUNT_ID.dkr.ecr.eu-central-1.amazonaws.com   # replace: --set image.registry=<account>.dkr.ecr.eu-central-1.amazonaws.com
+  project: petclinic-dev                                    # ECR prefix, set per environment
+  name: ""                                                  # set per service
+  repository: ""
+  tag: "latest"                                             # overridden by CI (helm-values/<service>.yaml)
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080                # set per service
+containerPort: null         # defaults to service.port
+
+springProfiles: docker      # SPRING_PROFILES_ACTIVE
+
+# Non-secret environment, rendered into <name>-config and injected with envFrom.
+# Values are passed through `tpl`, so they may reference {{ .Values.rds.endpoint }} etc.
+config:
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+
+# Extra container env entries (secrets via secretKeyRef; never put secret values here).
+env: []
+
+rds:
+  endpoint: ""              # set per environment (terraform output rds_endpoint)
+
+# Dependency wait: one busybox init container per entry, polling http://<name>:<port><path>.
+waitFor: []                 # e.g. [{name: config-server, port: 8888}]
+waitForImage: busybox:1.36
+waitForResources:
+  requests: {cpu: 10m, memory: 16Mi}
+  limits: {cpu: 50m, memory: 32Mi}
+waitForSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+initContainers: []          # additional raw init containers, appended after waitFor
+
+resources:
+  requests: {cpu: 100m, memory: 128Mi}
+  limits: {cpu: 500m, memory: 512Mi}
+
+probes:
+  startup:
+    path: /actuator/health
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30
+  readiness:
+    path: /actuator/health/readiness
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  liveness:
+    path: /actuator/health/liveness
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+securityContext:            # pod level
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false   # Spring Boot needs a writable /tmp
+  capabilities:
+    drop: ["ALL"]
+
+serviceAccount:
+  create: true
+  automountToken: false
+  annotations: {}           # e.g. eks.amazonaws.com/role-arn for IRSA
+
+podAnnotations: {}
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+# Per-service, per-env overrides (see helm-values/<service>.yaml). Only switch things ON or set
+# non-zero numbers here (replicaCount, autoscaling.*, podDisruptionBudget.*): empty/false values
+# cannot override defaults, and list keys (env, waitFor, initContainers) are replaced wholesale,
+# so do NOT set them under environments.
+environments: {}

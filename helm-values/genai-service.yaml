@@ -1,0 +1,25 @@
+name: genai-service
+component: service
+image:
+  name: genai-service
+  tag: v1.0.0
+service:
+  port: 8084
+config:
+  CONFIG_SERVER_URL: "http://config-server:8888"
+env:
+  # Synced by ESO from Secrets Manager petclinic/<env>/openai-api-key. optional: pod starts without it.
+  - name: OPENAI_API_KEY
+    valueFrom:
+      secretKeyRef: {name: openai-api-key, key: OPENAI_API_KEY, optional: true}
+waitFor:
+  - {name: config-server, port: 8888}
+  - {name: discovery-server, port: 8761}
+environments:
+  prod:
+    replicaCount: 1
+    autoscaling:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 3
+      targetCPUUtilizationPercentage: 70

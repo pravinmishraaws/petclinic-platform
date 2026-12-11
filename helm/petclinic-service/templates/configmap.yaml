@@ -1,0 +1,14 @@
+{{- $v := include "petclinic.values" . | fromYaml }}
+{{- if $v.config }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "petclinic.name" . }}-config
+  namespace: {{ include "petclinic.namespace" . }}
+  labels:
+    {{- include "petclinic.labels" (dict "ctx" . "component" $v.component) | nindent 4 }}
+data:
+  {{- range $k, $val := $v.config }}
+  {{ $k }}: {{ tpl (toString $val) $ | quote }}
+  {{- end }}
+{{- end }}

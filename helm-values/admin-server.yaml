@@ -1,0 +1,12 @@
+name: admin-server
+component: admin
+image:
+  name: admin-server
+  tag: v1.0.0
+service:
+  port: 9090
+config:
+  CONFIG_SERVER_URL: "http://config-server:8888"
+waitFor:
+  - {name: config-server, port: 8888}
+  - {name: discovery-server, port: 8761}

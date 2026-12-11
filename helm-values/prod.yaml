@@ -1,0 +1,9 @@
+# Prod environment. Replica counts, HPA bounds and PDBs differ per service, so they live in
+# the `environments.prod` block of each helm-values/<service>.yaml; this file switches them on.
+environment: prod
+namespace: petclinic-prod
+image:
+  project: petclinic-prod
+rds:
+  # UNVERIFIED: copied from the dev endpoint pattern; confirm with `terraform output rds_endpoint` in environments/prod
+  endpoint: petclinic-prod-mysql.chmwcqcmmi2p.eu-central-1.rds.amazonaws.com

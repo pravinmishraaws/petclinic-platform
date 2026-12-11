@@ -1,0 +1,27 @@
+name: api-gateway
+component: gateway
+image:
+  name: api-gateway
+  tag: v1.0.0
+service:
+  port: 8080
+config:
+  CONFIG_SERVER_URL: "http://config-server:8888"
+  DISCOVERY_SERVER_URL: "http://discovery-server:8761/eureka/"
+waitFor:
+  - {name: config-server, port: 8888}
+  - {name: discovery-server, port: 8761}
+resources:
+  requests: {cpu: 200m, memory: 128Mi}
+  limits: {cpu: 1000m, memory: 512Mi}
+environments:
+  prod:
+    replicaCount: 2
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1

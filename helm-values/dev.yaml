@@ -1,0 +1,7 @@
+# Dev environment: 1 replica per service (chart default), no HPA, no PDB.
+environment: dev
+namespace: petclinic-dev
+image:
+  project: petclinic-dev
+rds:
+  endpoint: petclinic-dev-mysql.chmwcqcmmi2p.eu-central-1.rds.amazonaws.com
