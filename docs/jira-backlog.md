@@ -84,7 +84,7 @@ Create `.mcp.json` at the project root with all MCP servers needed for the infra
 
 **Acceptance Criteria:**
 - [ ] `.mcp.json` at petclinic-platform root
-- [ ] Terraform MCP server configured (`awslabs.terraform-mcp-server`)
+- [ ] Terraform MCP server configured (`terraform`, using `hashicorp/terraform-mcp-server`)
 - [ ] AWS Knowledge MCP configured (`aws-knowledge-mcp`)
 - [ ] AWS Pricing MCP configured (`awslabs.aws-pricing-mcp-server`, region: us-east-1)
 - [ ] Context7 MCP configured (library documentation)
@@ -109,11 +109,11 @@ Create safety hook scripts in `.claude/hooks/` and configure them in `.claude/se
 - [ ] `.claude/settings.json` with PreToolUse and PostToolUse hook configuration
 - [ ] `block-destroy.sh` — blocks `terraform destroy` (exit 2, hard deny)
 - [ ] `block-dangerous-rm.sh` — blocks `rm -rf` on terraform/, k8s/, .github/, docs/, scripts/
-- [ ] `warn-apply-without-plan.sh` — warns on `terraform apply` without plan.out (exit 1, ask user)
+- [ ] `warn-apply-without-plan.sh` — warns on `terraform apply` without plan.out (exit 0 with JSON `permissionDecision: "ask"`, ask user)
 - [ ] `suggest-validate.sh` — suggests `terraform validate` after .tf edits (exit 0, informational)
 - [ ] `block-secret-commit.sh` — blocks git add/commit of .env, .tfvars, .pem, credentials files
 - [ ] All scripts use `jq` for JSON parsing, include educational comments
-- [ ] 3-tier model: block (exit 2) / warn (exit 1) / inform (exit 0)
+- [ ] 3-tier model: block (exit 2) / warn (exit 0 with JSON `permissionDecision: "ask"`) / inform (exit 0)
 
 ---
 

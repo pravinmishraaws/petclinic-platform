@@ -158,6 +158,7 @@ Four security groups per environment. Security groups are the **primary access c
 | Inter-node communication | Ingress | All | All | Self (EKS Node SG) |
 | Kubelet API from cluster | Ingress | TCP | 10250 | EKS Cluster SG |
 | NodePort services | Ingress | TCP | 30000-32767 | ALB SG |
+| API Gateway traffic + health checks from ALB | Ingress | TCP | 8080 | ALB SG |
 | All outbound | Egress | All | All | `0.0.0.0/0` |
 
 ### RDS Security Group
@@ -291,9 +292,21 @@ docker push {account}.dkr.ecr.us-east-1.amazonaws.com/petclinic-{env}/{service}:
   "rules": [
     {
       "rulePriority": 1,
-      "description": "Keep last 10 images",
+      "description": "Expire untagged images after 7 days",
       "selection": {
-        "tagStatus": "any",
+        "tagStatus": "untagged",
+        "countType": "sinceImagePushed",
+        "countUnit": "days",
+        "countNumber": 7
+      },
+      "action": { "type": "expire" }
+    },
+    {
+      "rulePriority": 2,
+      "description": "Keep last 10 tagged images",
+      "selection": {
+        "tagStatus": "tagged",
+        "tagPatternList": ["*"],
         "countType": "imageCountMoreThan",
         "countNumber": 10
       },
@@ -1051,9 +1064,11 @@ No NAT Gateway cost ($0 saved vs ~$35-65/mo with NAT).
 ### Build Command
 
 ```bash
-# Build all 8 Docker images for ARM64 (required for t4g Graviton nodes)
-./mvnw clean install -P buildDocker -Dcontainer.platform="linux/arm64"
+# Build all 8 images for ARM64 (required for t4g Graviton nodes) and push them to ECR
+./scripts/build-push.sh {env} {tag}
 ```
+
+The script uses Maven to build the JARs only, then `docker buildx build --platform linux/arm64` with the application's `docker/Dockerfile`. It does not use Maven's `buildDocker` profile. See the [runbook](./runbook.md#procedure-build-and-push-service-images).
 
 > **Important:** EKS nodes are ARM64 (Graviton). All Docker images MUST be built for `linux/arm64`. The base image `eclipse-temurin:17` supports multi-arch. Local builds on Apple Silicon (M1/M2/M3) produce ARM images natively. CI/CD builds on x86 GitHub Actions runners require `docker buildx` with QEMU emulation (see [CI/CD Pipeline](#cicd-pipeline)).
 
@@ -1155,13 +1170,13 @@ Uses `aws_ecr_repository` with lifecycle policies, scan-on-push, and configurabl
 | Input Variable | Type | Description | Default |
 |---------------|------|-------------|---------|
 | `project` | string | Project name | `"petclinic"` |
-| `service_names` | list(string) | Service names for repos | — |
-| `tags` | map(string) | Additional tags | `{}` |
-
-| Output | Type | Description |
-|--------|------|-------------|
 | `environment` | string | Environment name | — |
+| `service_names` | list(string) | Service names for repos | — |
 | `image_tag_mutability` | string | Tag mutability | `"MUTABLE"` |
+| `force_delete` | bool | Delete repos that still contain images (dev: `true`, prod: `false`) | `false` |
+| `max_tagged_images` | number | Tagged images kept per repo | `10` |
+| `untagged_expiry_days` | number | Days before untagged images expire | `7` |
+| `tags` | map(string) | Additional tags | `{}` |
 
 | Output | Type | Description |
 |--------|------|-------------|
