@@ -1,3 +1,16 @@
 aws_region  = "us-east-1"
 environment = "dev"
 project     = "petclinic"
+
+vpc_cidr            = "10.0.0.0/16"
+public_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24"]
+availability_zones  = ["us-east-1a", "us-east-1b"]
+
+# EKS — required: your public IP as /32 (curl -s https://checkip.amazonaws.com).
+# The example value is a documentation address and will lock kubectl out if left as is.
+eks_endpoint_public_access_cidrs = ["203.0.113.10/32"]
+eks_admin_principal_arns         = [] # e.g. ["arn:aws:iam::<account-id>:role/<role-name>"]
+eks_node_instance_types          = ["t4g.small"]
+eks_node_min_size                = 2
+eks_node_max_size                = 4
+eks_node_desired_size            = 2
