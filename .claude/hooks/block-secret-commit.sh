@@ -10,6 +10,9 @@
 set -euo pipefail
 
 INPUT=$(cat)
+
+# Claude Code reads the reason for a block or warning from stderr, so print messages there
+exec 1>&2
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
 
 if [ -z "$COMMAND" ]; then
