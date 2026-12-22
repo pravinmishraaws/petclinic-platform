@@ -187,11 +187,13 @@ Four security groups per environment. Security groups are the **primary access c
 | Parameter | Dev | Prod |
 |-----------|-----|------|
 | Cluster Name | `petclinic-dev` | `petclinic-prod` |
-| Kubernetes Version | `1.29` | `1.29` |
+| Kubernetes Version | `1.36` | `1.36` |
 | API Server Endpoint | Public | Public |
 | Authentication Mode | `API_AND_CONFIG_MAP` | `API_AND_CONFIG_MAP` |
 | Cluster Logging | `api`, `audit`, `authenticator` | `api`, `audit`, `authenticator` |
 | Subnets | Public (AZ a + b) | Public (AZ a + b) |
+
+> **Version note (December 2026):** The course videos show Kubernetes 1.29. AWS no longer offers it, so use `1.36`. It has standard support until 2 August 2027 and costs $0.10 per hour. Older versions in extended support cost $0.60 per hour. Before you create the cluster, check the current list: `aws eks describe-cluster-versions --region eu-central-1`.
 
 ### Cluster IAM Role
 
@@ -215,7 +217,7 @@ Created from EKS cluster identity issuer URL. Required for IRSA (IAM Roles for S
 | Max Size | 4 | 4 |
 | Desired Size | 2 | 2 |
 | Disk Size | 20 GB | 20 GB |
-| AMI Type | `AL2_ARM_64` | `AL2_ARM_64` |
+| AMI Type | `AL2023_ARM_64_STANDARD` | `AL2023_ARM_64_STANDARD` |
 
 > **Cost note:** t4g.small instances (2 vCPU, 2 GiB) are eligible for the AWS Graviton free trial (750 hrs/month until Dec 2026). Both dev and prod use identical sizing — this is a cost optimization for a learning project. In production, you would use larger instances (e.g., m7g.xlarge). Students should understand this trade-off.
 
@@ -236,7 +238,7 @@ Created from EKS cluster identity issuer URL. Required for IRSA (IAM Roles for S
 | `vpc-cni` | Pod networking | No |
 | `aws-ebs-csi-driver` | EBS PersistentVolumes (Prometheus, Grafana) | Yes (`AmazonEBSCSIDriverPolicy`) |
 
-Add-on versions pinned (not `latest`). Resolve conflicts strategy: `OVERWRITE` for initial setup.
+Add-on versions pinned (not `latest`). Each version must support the cluster version. Find it with `aws eks describe-addon-versions --kubernetes-version 1.36 --addon-name <name> --region eu-central-1`, and do not copy the versions shown in the videos. Resolve conflicts strategy: `OVERWRITE` for initial setup.
 
 ---
 
@@ -943,7 +945,7 @@ Five IAM Roles for Service Accounts, each with OIDC trust policy scoped to a spe
 | `petclinic-{env}-lb-controller-role` | `aws-load-balancer-controller` | `kube-system` | AWS Load Balancer Controller IAM policy (managed) | ALB Controller |
 | `petclinic-{env}-ebs-csi-role` | `ebs-csi-controller-sa` | `kube-system` | `AmazonEBSCSIDriverPolicy` (AWS managed) | EBS CSI Driver |
 | `petclinic-{env}-argocd-role` | `argocd-server` | `argocd` | Minimal: only needed if ArgoCD accesses AWS resources directly (optional) | ArgoCD |
-| `petclinic-{env}-karpenter-role` | `karpenter` | `kube-system` | Karpenter controller policy: `ec2:*`, `iam:PassRole`, `ssm:GetParameter`, `pricing:GetProducts`, `sqs:*`, `eks:DescribeCluster` (scoped) | Karpenter |
+| `petclinic-{env}-karpenter-role` | `karpenter` | `kube-system` | Karpenter controller policy: `ec2:*`, `iam:PassRole`, `iam:GetInstanceProfile`, `iam:ListInstanceProfiles`, `ssm:GetParameter`, `pricing:GetProducts`, `sqs:*`, `eks:DescribeCluster` (scoped) | Karpenter |
 
 ### IRSA Trust Policy Template
 
@@ -1124,12 +1126,12 @@ No NAT Gateway cost ($0 saved vs ~$35-65/mo with NAT).
 |---------------|------|-------------|---------|
 | `project` | string | Project name | `"petclinic"` |
 | `environment` | string | Environment | — |
-| `cluster_version` | string | Kubernetes version | `"1.29"` |
+| `cluster_version` | string | Kubernetes version | `"1.36"` |
 | `subnet_ids` | list(string) | Subnet IDs for cluster | — |
 | `cluster_sg_id` | string | Cluster security group ID | — |
 | `node_sg_id` | string | Node security group ID | — |
 | `node_instance_types` | list(string) | Instance types for nodes | `["t4g.small"]` |
-| `node_ami_type` | string | AMI type for nodes | `"AL2_ARM_64"` |
+| `node_ami_type` | string | AMI type for nodes | `"AL2023_ARM_64_STANDARD"` |
 | `node_min_size` | number | Min node count | `2` |
 | `node_max_size` | number | Max node count | `4` |
 | `node_desired_size` | number | Desired node count | `2` |
@@ -1457,6 +1459,7 @@ Karpenter replaces Cluster Autoscaler. It provisions nodes directly via EC2 Flee
 |-----------|-------|
 | Namespace | `kube-system` |
 | Installation | Helm chart: `oci://public.ecr.aws/karpenter/karpenter` |
+| Version | `1.15.5` (Kubernetes 1.36 needs Karpenter 1.13 or newer) |
 | ServiceAccount | `karpenter` (annotated with IRSA role) |
 
 ### NodePool (Kubernetes CRD)
